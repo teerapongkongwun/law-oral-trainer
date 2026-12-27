@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#1B365D">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>ฝึกพูดสอบกฎหมาย ม.หาดใหญ่</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="โลโก้" class="brand-icon">
+        <div>
+          <h1 class="brand-title">ฝึกพูดสอบกฎหมาย ม.หาดใหญ่</h1>
+          <p class="brand-sub">เน้นพูดไม่พิมพ์ • ประมวล • ปรับบท • เก็บจุดหลอก • ธงแม่น</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btnModeBadge" class="pill-btn mode-badge" title="สลับโหมดตรวจคำตอบ">
+          <span class="dot"></span>
+          <span id="modeBadgeText">ออฟไลน์เร็ว</span>
+        </button>
+        <button type="button" id="btnOpenCutoff" class="pill-btn cutoff-btn">
+          📋 จุดตัด 301-222
+        </button>
+        <button type="button" id="btnInstallApp" class="pill-btn install-btn hidden">
+          📲 ติดตั้งแอพ
+        </button>
+        <button type="button" id="btnOpenSettings" class="pill-btn settings-btn" aria-label="ตั้งค่า">
+          ⚙️ ตั้งค่า
+        </button>
+      </div>
+    </header>
+
+    <!-- Subject Filter + Mode Nav -->
+    <div class="controls-strip">
+      <div class="subject-pills" id="subjectPills" role="group" aria-label="เลือกวิชา">
+        <button type="button" class="subject-pill active" data-subject="all">ทั้งหมด</button>
+        <button type="button" class="subject-pill" data-subject="301-222">301-222 ธุรกิจ</button>
+        <button type="button" class="subject-pill" data-subject="301-223">301-223 ครอบครัว</button>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="โหมดฝึก">
+        <button type="button" class="mode-tab active" data-mode="palace" role="tab" aria-selected="true">
+          <span class="tab-num">0</span> วังความจำ
+        </button>
+        <button type="button" class="mode-tab" data-mode="recall" role="tab" aria-selected="false">
+          <span class="tab-num">1</span> ท่องประมวล
+        </button>
+        <button type="button" class="mode-tab" data-mode="radar" role="tab" aria-selected="false">
+          <span class="tab-num">2</span> สแกนจุดหลอก
+        </button>
+        <button type="button" class="mode-tab" data-mode="exam" role="tab" aria-selected="false">
+          <span class="tab-num">3</span> จำลองสอบ 3 ขั้น
+        </button>
+        <button type="button" class="mode-tab" data-mode="manage" role="tab" aria-selected="false">
+          <span class="tab-num">4</span> บิด/เพิ่มโจทย์
+        </button>
+      </nav>
+    </div>
+
+    <!-- Banner for HTTPS / API status -->
+    <div id="infoBanner" class="info-banner hidden"></div>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- ==================== MODE 0: MEMORY PALACE & RAPID TRIGGER ==================== -->
+      <section id="view-palace" class="mode-view active">
+        <div class="split-grid">
+          <div class="card panel-left">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">โหมด 0 • เทคนิคกันลืมในห้องสอบ (Method of Loci)</span>
+                <h2 id="palaceMainTitle" class="card-title">วังความจำ 1 เส้นทางในบ้าน</h2>
+              </div>
+              <div class="submode-switch" role="group" aria-label="เลือกรูปแบบฝึก">
+                <button type="button" class="submode-btn active" data-palace-sub="walk">🏠 วังความจำ</button>
+                <button type="button" class="submode-btn" data-palace-sub="rapid">⚡ ยิงเร็ว</button>
+              </div>
+            </div>
+
+            <!-- Sub-view A: Memory Palace Walk-Through -->
+            <div id="palaceWalkPanel">
+              <div class="selector-row">
+                <select id="palaceSelect" class="select-input flex-1" aria-label="เลือกเส้นทางวังความจำ"></select>
+              </div>
+
+              <div class="palace-toolbar">
+                <button type="button" id="btnToggleBlind" class="soft-btn">🙈 โหมดสอบ (ปิดเลขมาตรา)</button>
+                <label class="inline-check">
+                  <input type="checkbox" id="chkShowCue" checked>
+                  <span>แสดงภาพใบ้</span>
+                </label>
+                <button type="button" id="btnTourTTS" class="soft-btn">🔊 ฟังทัวร์บ้าน</button>
+                <button type="button" class="soft-btn btn-tts-stop">⏹</button>
+                <button type="button" id="btnBrainDumpTimer" class="soft-btn timer-btn">⏱️ เทสมอง 60 วิ <span id="brainDumpClock">01:00</span></button>
+              </div>
+
+              <div id="palaceDumpTip" class="instruction-chip"></div>
+
+              <div id="palaceStationsGrid" class="stations-list"></div>
+
+              <details class="peek-box" id="palaceEditSpots">
+                <summary>✏️ แก้ชื่อจุดในบ้านเป็นบ้านของฉันเอง (จำได้ 100%)</summary>
+                <div class="peek-content" id="palaceEditBody"></div>
+              </details>
+            </div>
+
+            <!-- Sub-view B: Rapid Trigger Drill -->
+            <div id="palaceRapidPanel" class="hidden">
+              <div class="selector-row">
+                <button type="button" id="btnRapidPrev" class="icon-btn" title="ข้อก่อนหน้า">◀</button>
+                <select id="rapidSelect" class="select-input flex-1" aria-label="เลือกคำกระตุ้น"></select>
+                <button type="button" id="btnRapidNext" class="icon-btn" title="ข้อถัดไป">▶</button>
+                <button type="button" id="btnRapidShuffle" class="icon-btn" title="สุ่มคำกระตุ้น">🔀</button>
+              </div>
+
+              <div class="prompt-box rapid-prompt">
+                <div class="prompt-section-badge" id="rapidCounter">ข้อ 1 / 16</div>
+                <div class="prompt-topic" id="rapidSubjectTag">301-222</div>
+                <p class="prompt-question rapid-question" id="rapidTriggerText">...</p>
+                <div class="tts-row">
+                  <button type="button" class="soft-btn" data-tts-target="rapidTriggerText">🔊 ฟังคำกระตุ้น</button>
+                  <button type="button" class="soft-btn btn-tts-stop">⏹ หยุดอ่าน</button>
+                </div>
+              </div>
+
+              <details class="peek-box" id="rapidPeek">
+                <summary>👁️ ดูคำตอบและเลขมาตรา (กดหลังพูดตอบเสร็จ)</summary>
+                <div class="peek-content" id="rapidPeekContent"></div>
+              </details>
+            </div>
+          </div>
+
+          <div class="card panel-right">
+            <div class="voice-dock-slot" data-dock-mode="palace"></div>
+            <div id="palaceResult" class="result-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 1: RECALL ==================== -->
+      <section id="view-recall" class="mode-view">
+        <div class="split-grid">
+          <div class="card panel-left">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">โหมด 1 • ท่องประมวลด้วยเสียง</span>
+                <h2 id="recallTitle" class="card-title">เลือกมาตราที่จะฝึก</h2>
+              </div>
+              <div class="mini-filters">
+                <select id="recallTagFilter" class="select-input" aria-label="กรองชุดมาตรา">
+                  <option value="urgent">ทุกมาตราจาก 3 แนวตอบล่าสุด (18 ม.)</option>
+                  <option value="urgent_unreg">301-222 ไม่จดทะเบียน (6 ม.)</option>
+                  <option value="urgent_reg">301-222 นิติบุคคล (8 ม.)</option>
+                  <option value="urgent_family">301-223 การหมั้น (7 ม.)</option>
+                  <option value="weak">เฉพาะมาตราที่ยังพลาดบ่อย</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="selector-row">
+              <button type="button" id="btnRecallPrev" class="icon-btn" title="มาตราที่แล้ว">◀</button>
+              <select id="recallSelect" class="select-input flex-1" aria-label="เลือกมาตรา"></select>
+              <button type="button" id="btnRecallNext" class="icon-btn" title="มาตราถัดไป">▶</button>
+              <button type="button" id="btnRecallShuffle" class="icon-btn" title="สุ่มมาตรา">🔀</button>
+            </div>
+
+            <div id="recallMeta" class="tag-row"></div>
+
+            <div class="prompt-box recall-prompt">
+              <div class="prompt-section-badge" id="recallSectionBadge">ม.1435</div>
+              <div class="prompt-topic" id="recallTopic">เงื่อนไขอายุการหมั้น</div>
+              <p class="prompt-question" id="recallQuestion">...</p>
+              <div class="tts-row">
+                <button type="button" class="soft-btn" data-tts-target="recallQuestion">🔊 ฟังคำถาม</button>
+                <button type="button" class="soft-btn btn-tts-stop">⏹ หยุดอ่าน</button>
+                <button type="button" id="btnExplainStatute" class="soft-btn explain-btn">💡 อธิบายมาตรานี้</button>
+                <select id="ttsRate" class="select-input compact" aria-label="ความเร็วเสียงอ่าน">
+                  <option value="0.9">ช้า 0.9x</option>
+                  <option value="1" selected>ปกติ 1.0x</option>
+                  <option value="1.15">เร็ว 1.15x</option>
+                </select>
+              </div>
+            </div>
+
+            <details class="peek-box" id="recallPeek">
+              <summary>👁️ แอบดูตัวบท / องค์ประกอบ / จุดหลอก (กดเพื่อเปิด-ปิด)</summary>
+              <div class="peek-content" id="recallPeekContent"></div>
+            </details>
+          </div>
+
+          <div class="card panel-right">
+            <div class="voice-dock-slot" data-dock-mode="recall"></div>
+            <div id="recallResult" class="result-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 2: RADAR ==================== -->
+      <section id="view-radar" class="mode-view">
+        <div class="split-grid">
+          <div class="card panel-left">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">โหมด 2 • สแกนข้อเท็จจริงและจุดหลอก</span>
+                <h2 id="radarCaseTitle" class="card-title">เลือกโจทย์อุทาหรณ์</h2>
+              </div>
+              <span id="radarBadge" class="badge-chip">...</span>
+            </div>
+
+            <div class="selector-row">
+              <select id="radarCaseSelect" class="select-input flex-1" aria-label="เลือกโจทย์"></select>
+              <button type="button" class="soft-btn" data-tts-target="radarPromptText">🔊 ฟังโจทย์</button>
+              <button type="button" class="soft-btn btn-tts-stop">⏹</button>
+            </div>
+
+            <div class="instruction-chip">
+              <strong>🎯 ฝึกสแกนจุดหลอกเหมือนห้องสอบจริง:</strong> โจทย์ด้านล่างเป็น <em>โจทย์โล่งๆ ไม่มีสีใบ้</em> — แตะเลือกการ์ดมาตราด้านล่าง (หรือลากวาง) แล้วแตะวางลงตรงข้อความที่เป็นจุดหลอกของมาตรานั้น วางเสร็จกด <strong>✅ ตรวจคำตอบ</strong>
+            </div>
+
+            <div class="radar-tag-bar">
+              <button type="button" id="btnRadarCheck" class="primary-btn compact-btn">✅ ตรวจคำตอบ</button>
+              <button type="button" id="btnRadarDecoys" class="soft-btn compact-btn">😈 เพิ่มตัวลวง: ปิด</button>
+              <button type="button" id="btnRadarReset" class="soft-btn compact-btn">🔄 ล้างวางใหม่</button>
+              <button type="button" id="btnToggleTriggerTags" class="soft-btn compact-btn">👁️ เฉลยบนโจทย์</button>
+              <span id="radarTagCount" class="badge-chip">วางแล้ว 0 / 0</span>
+            </div>
+
+            <div id="radarStatuteTray" class="radar-tray"></div>
+            <div id="radarHoldingBar" class="radar-holding-bar hidden"></div>
+
+            <div id="radarPromptText" class="case-prompt-text"></div>
+
+            <div id="radarMatchFeedback" class="radar-feedback-box hidden"></div>
+
+            <div class="subq-preview" id="radarSubQuestions"></div>
+
+            <!-- Collapsible Scratchpad -->
+            <details class="scratchpad-box">
+              <summary>✏️ ทดผังตัวละครด้วยนิ้วหรือปากกา (ไม่บังคับเขียน)</summary>
+              <div class="scratchpad-body">
+                <div class="scratchpad-toolbar">
+                  <button type="button" class="soft-btn btn-pen-color active" data-color="#1B365D">น้ำเงิน</button>
+                  <button type="button" class="soft-btn btn-pen-color" data-color="#DC2626">แดง</button>
+                  <button type="button" class="soft-btn btn-clear-pad" data-pad="radarPad">ล้างกระดาน</button>
+                </div>
+                <canvas id="radarPad" class="scratchpad-canvas" width="760" height="260"></canvas>
+              </div>
+            </details>
+          </div>
+
+          <div class="card panel-right">
+            <div class="voice-dock-slot" data-dock-mode="radar"></div>
+            <div id="radarResult" class="result-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 3: 3-STEP EXAM ==================== -->
+      <section id="view-exam" class="mode-view">
+        <div class="split-grid">
+          <div class="card panel-left">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow">โหมด 3 • จำลองสอบ 3 ขั้นตอน (สูตร ม.หาดใหญ่)</span>
+                <h2 id="examCaseTitle" class="card-title">เลือกโจทย์จำลองสอบ</h2>
+              </div>
+              <span id="examBadge" class="badge-chip">...</span>
+            </div>
+
+            <div class="selector-row">
+              <select id="examCaseSelect" class="select-input flex-1" aria-label="เลือกโจทย์จำลองสอบ"></select>
+              <button type="button" class="soft-btn" data-tts-target="examPromptText">🔊 ฟังโจทย์</button>
+              <button type="button" class="soft-btn btn-tts-stop">⏹</button>
+            </div>
+
+            <div class="exam-scope-row">
+              <label for="examScopeSelect" class="inline-label">รูปแบบการตอบ:</label>
+              <select id="examScopeSelect" class="select-input flex-1">
+                <option value="full">ตอบรวดเดียวทั้งข้อ (ครบ 3 ขั้น: หลักกฎหมาย → วินิจฉัย → สรุป)</option>
+              </select>
+            </div>
+
+            <div id="retryFocusBanner" class="retry-banner hidden">
+              <div>
+                <strong>🎯 โหมดพูดแก้เฉพาะจุดที่ตกหล่น</strong>
+                <ul id="retryFocusList"></ul>
+              </div>
+              <button type="button" id="btnCancelRetry" class="soft-btn">ยกเลิก</button>
+            </div>
+
+            <div id="examScratchChecklist" class="scratch-checklist-box">
+              <div class="scratch-checklist-head">
+                <strong>📝 กระดาษทดติ๊กถูก ✓ ทีละมาตรา (เรียงน้อย → มาก)</strong>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="examScratchProgress" class="badge-chip">ติ๊กแล้ว 0 / 0</span>
+                  <button type="button" id="btnResetScratchChecks" class="soft-btn compact-btn">รีเซ็ตติ๊ก</button>
+                </div>
+              </div>
+              <div id="examScratchChips" class="scratch-chips-row"></div>
+            </div>
+
+            <div id="examPromptText" class="case-prompt-text"></div>
+            <div class="subq-preview" id="examSubQuestions"></div>
+
+            <!-- 3-step cheat reminder -->
+            <div class="three-step-strip">
+              <div class="step-card"><span>1</span> <strong>วางหลักกฎหมาย</strong><small>รวมทุกมาตราของทุกข้อ</small></div>
+              <div class="step-card"><span>2</span> <strong>วินิจฉัยปรับบท</strong><small>ไล่ ก) ข) ค) จุดทำคะแนน 40–60%</small></div>
+              <div class="step-card"><span>3</span> <strong>สรุปฟันธง</strong><small>ชัดๆ ไม่คลุมเครือ ไม่ใส่มาตรา</small></div>
+            </div>
+
+            <details class="scratchpad-box">
+              <summary>✏️ ทดผังตัวละครด้วยนิ้วหรือปากกา (ไม่บังคับเขียน)</summary>
+              <div class="scratchpad-body">
+                <div class="scratchpad-toolbar">
+                  <button type="button" class="soft-btn btn-pen-color active" data-color="#1B365D">น้ำเงิน</button>
+                  <button type="button" class="soft-btn btn-pen-color" data-color="#DC2626">แดง</button>
+                  <button type="button" class="soft-btn btn-clear-pad" data-pad="examPad">ล้างกระดาน</button>
+                </div>
+                <canvas id="examPad" class="scratchpad-canvas" width="760" height="260"></canvas>
+              </div>
+            </details>
+
+            <details class="peek-box" id="examPeek">
+              <summary>📖 ดูเฉลยมาตรฐาน 3 ขั้นตอน (เปิดเทียบหลังพูดจบ)</summary>
+              <div class="peek-content" id="examPeekContent"></div>
+            </details>
+          </div>
+
+          <div class="card panel-right">
+            <div class="voice-dock-slot" data-dock-mode="exam"></div>
+            <div id="examResult" class="result-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 4: TWISTER & MANAGE ==================== -->
+      <section id="view-manage" class="mode-view">
+        <div class="manage-grid">
+          <!-- AI Fact-Twister -->
+          <div class="card">
+            <span class="eyebrow">ตัวช่วยฝึกปรับตัว • ไม่ท่องธงตายตัว</span>
+            <h2 class="card-title">🔄 บิดข้อเท็จจริงจากโจทย์เดิม (Fact-Twister)</h2>
+            <p class="muted-text">เลือกโจทย์ฐาน แล้วเลือกเงื่อนไขที่ต้องการสลับ เพื่อให้ AI สร้างโจทย์ใหม่พร้อมเช็คลิสต์และเฉลยทันที (ต้องใส่ Gemini API Key ฟรีในหน้าตั้งค่า)</p>
+
+            <div class="form-group">
+              <label for="twistBaseSelect">โจทย์ฐานที่จะนำมาบิด</label>
+              <select id="twistBaseSelect" class="select-input"></select>
+            </div>
+
+            <div class="form-group">
+              <label>เลือกแบบการบิดที่พบบ่อย</label>
+              <div class="preset-chips" id="twistPresets">
+                <button type="button" class="preset-chip" data-twist="สลับประเภทห้างหุ้นส่วน (ถ้าเดิมไม่จดทะเบียนให้เปลี่ยนเป็นนิติบุคคล ถ้าเดิมนิติบุคคลให้เปลี่ยนเป็นไม่จดทะเบียน) และคงคำถาม ก-ง เดิม">สลับไม่จด ↔ นิติบุคคล</button>
+                <button type="button" class="preset-chip" data-twist="เปลี่ยนระยะเวลาที่เป็นจุดตัด เช่น ทวงหนี้หลังออกเพียง 1 ปี 6 เดือน หรือ 2 ปี 1 เดือน และเปลี่ยนข้อเท็จจริงเรื่องการประกาศราชกิจจานุเบกษา">บิดระยะเวลา 2 ปี / ราชกิจจาฯ</button>
+                <button type="button" class="preset-chip" data-twist="เปลี่ยนความยินยอมของผู้เยาว์หรือสถานะจดทะเบียนสมรสของบิดามารดา เช่น เปลี่ยนจากไม่ได้จดทะเบียนเป็นจดทะเบียนสมรสแล้วแต่มารดายินยอมฝ่ายเดียว">บิดความยินยอมผู้เยาว์</button>
+                <button type="button" class="preset-chip" data-twist="เปลี่ยนเงื่อนไขของหมั้นหรือการบอกเลิกสัญญาหมั้น เช่น ยังไม่ได้ส่งมอบของหมั้นจริง หรือยังไม่ได้บอกเลิกสัญญาหมั้นก่อนฟ้องเรียกค่าทดแทนจากบุคคลที่สาม">บิดของหมั้น / ยังไม่บอกเลิก</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="twistInstruction">หรือระบุ/พูดสั่งวิธีบิดเอง</label>
+              <div class="input-with-mic">
+                <textarea id="twistInstruction" rows="3" class="text-input" placeholder="เช่น เปลี่ยนเป็นอายุ 18 ปีบริบูรณ์ทั้งคู่ แต่บิดาไม่ยินยอม และเปลี่ยนผู้มีเหตุสำคัญเป็นผู้หมั้น"></textarea>
+                <button type="button" class="mic-mini-btn" data-dictate-target="twistInstruction" title="พูดแทนพิมพ์">🎤</button>
+              </div>
+            </div>
+
+            <button type="button" id="btnGenerateTwist" class="primary-btn full-width">
+              ✨ สร้างโจทย์บิดข้อเท็จจริงด้วย AI
+            </button>
+            <div id="twistStatus" class="status-box hidden"></div>
+          </div>
+
+          <!-- Add Custom Case -->
+          <div class="card">
+            <span class="eyebrow">ขยายใช้ได้ทุกวิชา / ปลายภาค / เทอมหน้า</span>
+            <h2 class="card-title">➕ เพิ่มโจทย์ใหม่เข้าคลัง</h2>
+            <p class="muted-text">พิมพ์หรือกด 🎤 พูดวางโจทย์วิชาอื่น (เช่น ปกครอง, ภาษี, ระหว่างประเทศ) แล้วให้ AI ช่วยสกัดจุดหลอกและเฉลยอัตโนมัติ หรือบันทึกทันที</p>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="customSubject">รหัสวิชา / ชื่อวิชา</label>
+                <input id="customSubject" type="text" class="text-input" placeholder="เช่น 301-405 กฎหมายปกครอง" list="subjectSuggestions">
+                <datalist id="subjectSuggestions">
+                  <option value="301-222">
+                  <option value="301-223">
+                  <option value="301-405 กฎหมายปกครอง">
+                  <option value="301-408 กฎหมายภาษีอากร">
+                  <option value="301-468 กฎหมายระหว่างประเทศในทางเอกชน">
+                </datalist>
+              </div>
+              <div class="form-group">
+                <label for="customTitle">ชื่อโจทย์สั้นๆ</label>
+                <input id="customTitle" type="text" class="text-input" placeholder="เช่น คำสั่งทางปกครอง คดีมรรยาท">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="customPrompt">เนื้อหาโจทย์และคำถาม ก) ข) ค)</label>
+              <div class="input-with-mic">
+                <textarea id="customPrompt" rows="4" class="text-input" placeholder="วางหรือกดไมค์พูดโจทย์ข้อสอบที่นี่..."></textarea>
+                <button type="button" class="mic-mini-btn" data-dictate-target="customPrompt" title="พูดแทนพิมพ์">🎤</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="customStatutes">มาตราที่เกี่ยวข้อง (คั่นด้วยจุลภาค)</label>
+              <input id="customStatutes" type="text" class="text-input" placeholder="เช่น 1038, 1049, 1050">
+            </div>
+
+            <div class="form-group">
+              <label for="customKeyAnswer">ธงคำตอบ / จุดหลอกที่รู้แล้ว (เว้นว่างให้ AI เติมได้)</label>
+              <div class="input-with-mic">
+                <textarea id="customKeyAnswer" rows="2" class="text-input" placeholder="ระบุธงคำตอบคร่าวๆ หรือปล่อยว่างแล้วกดให้ AI สกัด"></textarea>
+                <button type="button" class="mic-mini-btn" data-dictate-target="customKeyAnswer" title="พูดแทนพิมพ์">🎤</button>
+              </div>
+            </div>
+
+            <div class="btn-row-2">
+              <button type="button" id="btnAddCaseAI" class="primary-btn">✨ สกัดจุดหลอกด้วย AI &amp; บันทึก</button>
+              <button type="button" id="btnAddCaseManual" class="soft-btn">💾 บันทึกตรง (ไม่ต้องใช้ AI)</button>
+            </div>
+            <div id="addCaseStatus" class="status-box hidden"></div>
+          </div>
+
+          <!-- Saved Custom Bank & History -->
+          <div class="card span-2">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">📚 คลังโจทย์ที่สร้างเพิ่ม &amp; ประวัติการฝึก</h2>
+                <p class="muted-text">ข้อมูลทั้งหมดเก็บไว้ในเครื่องนี้อัตโนมัติ (สำรองเป็นไฟล์ JSON ได้ที่เมนูตั้งค่า)</p>
+              </div>
+              <span id="statsSummaryChip" class="badge-chip">ฝึกแล้ว 0 ครั้ง</span>
+            </div>
+            <div id="customCasesList" class="custom-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reusable Voice Dock Template (cloned/mounted dynamically per active mode) -->
+  <template id="voiceDockTemplate">
+    <div class="voice-dock">
+      <div class="voice-dock-top">
+        <div>
+          <strong class="dock-heading">🎙️ พูดคำตอบของคุณ (กด 1 ครั้งเพื่อเริ่ม — ไม่ต้องกดค้าง)</strong>
+          <div class="dock-status" data-role="status">พร้อมอัดเสียง • เลือกโหมด AI เสียงตรง หรือ ออฟไลน์เร็ว</div>
+        </div>
+        <div class="dock-timer" data-role="timer">00:00</div>
+      </div>
+
+      <div class="meter-track" aria-hidden="true">
+        <div class="meter-fill" data-role="meter"></div>
+      </div>
+
+      <div class="voice-controls-row">
+        <button type="button" class="rec-btn rec-start" data-action="start">
+          <span class="rec-icon">🎤</span>
+          <span class="rec-label">เริ่มพูดตอบ</span>
+        </button>
+        <button type="button" class="rec-btn rec-pause hidden" data-action="pause">
+          <span class="rec-icon">⏸</span>
+          <span class="rec-label">พักคิด</span>
+        </button>
+        <button type="button" class="rec-btn rec-stop hidden" data-action="stop">
+          <span class="rec-icon">⏹</span>
+          <span class="rec-label">หยุด &amp; ตรวจคำตอบ</span>
+        </button>
+      </div>
+
+      <div class="live-transcript-wrap hidden" data-role="liveWrap">
+        <div class="live-label">ข้อความที่จับเสียงได้สดๆ (โหมดออฟไลน์):</div>
+        <div class="live-text" data-role="liveText">...</div>
+      </div>
+
+      <div class="audio-playback-wrap hidden" data-role="playbackWrap">
+        <audio controls data-role="audioPlayer"></audio>
+      </div>
+
+      <details class="manual-fallback">
+        <summary>⌨️ พิมพ์/วางข้อความทดสอบ หรือแก้คำที่เครื่องฟังเพี้ยน (ไม่บังคับ)</summary>
+        <div class="manual-fallback-body">
+          <textarea data-role="manualText" rows="3" class="text-input" placeholder="วางข้อความคำตอบเพื่อตรวจแบบออฟไลน์เร็ว หรือแก้ศัพท์กฎหมายก่อนกดตรวจซ้ำ"></textarea>
+          <button type="button" class="soft-btn" data-action="gradeText">ตรวจจากข้อความนี้ทันที</button>
+        </div>
+      </details>
+    </div>
+  </template>
+
+  <!-- Modal: Cutoff Guide 301-222 -->
+  <div id="cutoffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cutoffModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="cutoffModalTitle">📋 คู่มือจุดตัดสอบกลางภาค 301-222 (ไม่จดทะเบียน vs นิติบุคคล)</h2>
+        <button type="button" class="icon-btn btn-close-modal" data-close="cutoffModal">✕</button>
+      </div>
+      <div class="modal-body" id="cutoffModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Plain-Language Statute Explanation -->
+  <div id="explainModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="explainModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="explainModalTitle">💡 อธิบายมาตราแบบเข้าใจง่าย</h2>
+        <button type="button" class="icon-btn btn-close-modal" data-close="explainModal">✕</button>
+      </div>
+      <div class="modal-body" id="explainModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">⚙️ ตั้งค่าระบบเสียงและ AI (ทำครั้งเดียวจบ)</h2>
+        <button type="button" class="icon-btn btn-close-modal" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>โหมดตรวจคำตอบหลัก</label>
+          <div class="radio-cards">
+            <label class="radio-card">
+              <input type="radio" name="gradingMode" value="ai_fast">
+              <div>
+                <strong>⚡ AI เร็วพิเศษ (แนะนำสุด: เร็ว 1–3 วิ + ไม่ค่อย Error)</strong>
+                <small>แปลงเสียงเป็นข้อความบนแท็บเล็ตแล้วส่งข้อความให้ AI ตรวจ (ใช้โควต้าน้อยลง 10 เท่า เสถียรมาก)</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="gradingMode" value="ai">
+              <div>
+                <strong>🎙️ AI เสียงตรง (Gemini ฟังเสียงโดยตรง 3–6 วิ)</strong>
+                <small>ส่งไฟล์เสียงบีบอัดให้ AI ฟังเองโดยตรง แม่นศัพท์กฎหมายสุด (มีระบบสลับรุ่นสำรองอัตโนมัติ)</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="gradingMode" value="offline">
+              <div>
+                <strong>ออฟไลน์เร็ว (ไม่ใช้ API &lt; 1 วิ)</strong>
+                <small>ใช้ไมค์เครื่อง + พจนานุกรมแก้ศัพท์กฎหมาย + ตรวจเช็คลิสต์ทันที ไม่ต้องต่อเน็ต</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="apiKeyInput">Google Gemini API Key (ฟรี 0 บาท ไม่ต้องผูกบัตร)</label>
+          <div class="input-with-btn">
+            <input id="apiKeyInput" type="password" class="text-input" placeholder="วางคีย์ AQ... หรือ AIza... ที่นี่" autocomplete="off">
+            <button type="button" id="btnToggleKey" class="soft-btn">👁️</button>
+          </div>
+          <small class="help-text">
+            คีย์เก็บเฉพาะในเครื่องของท่านเท่านั้น ไม่ส่งออกไปที่อื่น •
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">กดขอคีย์ฟรีที่นี่ (Google AI Studio)</a>
+          </small>
+        </div>
+
+        <div class="howto-box">
+          <strong>วิธีขอรหัสเชื่อมต่อฟรี (ทำแค่ครั้งเดียว ~1 นาที):</strong>
+          <ol>
+            <li>กดลิงก์ Google AI Studio ด้านบนแล้วเข้าสู่ระบบด้วย Gmail</li>
+            <li>กดปุ่ม <strong>Create API key</strong> แล้วกด <strong>Copy key</strong> (ขึ้นต้นด้วย <code>AQ.</code> หรือ <code>AIza</code>)</li>
+            <li>นำมาวางในช่องด้านบน แล้วกด <strong>บันทึกการตั้งค่า</strong> และ <strong>ทดสอบการเชื่อมต่อ AI</strong></li>
+          </ol>
+        </div>
+
+        <div class="form-group">
+          <label for="modelSelect">รุ่น AI (โมเดล)</label>
+          <select id="modelSelect" class="select-input">
+            <option value="auto" selected>เลือกอัตโนมัติ (แนะนำ: ค้นหารุ่นล่าสุดที่ใช้ได้ฟรี)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (รุ่นใหม่ แม่นและเร็ว)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (เร็วมาก ประหยัดโควต้า)</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+          </select>
+        </div>
+
+        <div class="btn-row-2">
+          <button type="button" id="btnSaveSettings" class="primary-btn">💾 บันทึกการตั้งค่า</button>
+          <button type="button" id="btnTestApi" class="soft-btn">🔌 ทดสอบการเชื่อมต่อ AI</button>
+        </div>
+        <div id="apiTestStatus" class="status-box hidden"></div>
+
+        <div class="form-group">
+          <label for="ttsModeSelect">เสียงอ่านออกเสียงภาษาไทย (ปุ่ม 🔊 ฟังต่างๆ)</label>
+          <select id="ttsModeSelect" class="select-input">
+            <option value="auto" selected>อัตโนมัติ (แนะนำ: ใช้เสียงในเครื่องถ้ามี หรือสลับเสียงไทยออนไลน์ทันที)</option>
+            <option value="online">เสียงไทยออนไลน์ (ชัดแน่นอนทุกเครื่อง ต้องต่อเน็ต)</option>
+            <option value="device">เสียงในเครื่องเท่านั้น (ออฟไลน์ ต้องมีเสียงไทยในเครื่อง)</option>
+          </select>
+          <div class="btn-row-2" style="margin-top:8px;">
+            <button type="button" id="btnTestTts" class="soft-btn">🔊 ทดสอบเสียงอ่านภาษาไทย</button>
+            <button type="button" class="soft-btn btn-tts-stop">⏹ หยุดอ่าน</button>
+          </div>
+          <div id="ttsTestStatus" class="status-box hidden"></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="form-group">
+          <label>สำรองและย้ายข้อมูลระหว่างคอม ↔ แท็บเล็ต</label>
+          <div class="btn-row-2">
+            <button type="button" id="btnExportData" class="soft-btn">⬇️ ส่งออกข้อมูล (.json)</button>
+            <label class="soft-btn file-label">
+              ⬆️ นำเข้าข้อมูล (.json)
+              <input type="file" id="importDataInput" accept=".json,application/json" hidden>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ttsToast" class="tts-toast hidden" role="status" aria-live="polite">
+    <span id="ttsToastText" class="tts-toast-text">🔊 กำลังอ่านออกเสียง...</span>
+    <button type="button" id="btnTtsToastStop" class="tts-toast-stop">⏹ หยุด</button>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div id="loadingText" class="loading-title">กำลังส่งให้ AI ตรวจคำตอบ...</div>
+      <small id="loadingSub">ปกติใช้เวลาประมาณ 1–5 วินาที</small>
+      <div style="margin-top:14px;">
+        <button type="button" id="btnCancelLoading" class="soft-btn">✕ ยกเลิก (ไม่ค้าง)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data/midterm-bank.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
