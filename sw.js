@@ -1,4 +1,4 @@
-const CACHE_NAME = 'law-oral-trainer-v18';
+const CACHE_NAME = 'law-oral-trainer-v19';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -106,7 +106,7 @@
         }));
       });
       (mod.palaces || []).forEach((p) => {
-        const normStations = (p.stations || []).map((st) => Object.assign({ icon: '📍' }, st));
+        const normStations = (p.stations || []).map((st, idx) => Object.assign({ icon: '📍' }, st, { index: idx }));
         finalPalaces.push(Object.assign({}, p, { term: 'final', subjectId: p.subjectId || sid, stations: normStations }));
       });
       (mod.rapidTriggers || []).forEach((r) => {
@@ -262,6 +262,12 @@
     const s = String(section || '').trim();
     if (!s) return '';
     return /^\d/.test(s) ? `ม.${s}` : s;
+  }
+
+  function formatSectionLong(section) {
+    const s = String(section || '').trim();
+    if (!s) return '';
+    return /^\d/.test(s) ? `มาตรา ${s}` : s;
   }
 
   function getFilteredCases() {
@@ -1580,7 +1586,7 @@
 มาตราเป้าหมาย: ${reqList.join(', ') || 'ไม่มีมาตรา (ตัวละครหลอก)'}
 
 บังคับโครงสร้าง checklist (เรียงลำดับเป๊ะ):
-${reqList.length ? reqList.map((s) => `- { "label": "บอกเลขมาตรา ${s}", "status": "ok|miss", "note": "อ้างคำที่ผู้พูดเอ่ยถึงจริง หรือระบุว่าขาด" }`).join('\n') + '\n' : ''}- รายการสุดท้าย: { "label": "ธงคำตอบและเหตุผลหลัก", "status": "ok|partial|miss", "note": "ต้องถูกทั้งผลทางกฎหมาย (เช่น ได้/ไม่ได้/รอด/ไม่รอด/โมฆะ) และเหตุผลสำคัญ" }
+${reqList.length ? reqList.map((s) => `- { "label": "บอกหลัก/เลข ${formatSectionBadge(s)}", "status": "ok|miss", "note": "อ้างคำที่ผู้พูดเอ่ยถึงจริง หรือระบุว่าขาด" }`).join('\n') + '\n' : ''}- รายการสุดท้าย: { "label": "ธงคำตอบและเหตุผลหลัก", "status": "ok|partial|miss", "note": "ต้องถูกทั้งผลทางกฎหมาย (เช่น ได้/ไม่ได้/รอด/ไม่รอด/โมฆะ) และเหตุผลสำคัญ" }
 
 เกณฑ์เพดานคะแนนเข้ม:
 - หากไม่บอกเลขมาตราเป้าหมายแม้ข้อเดียว: คะแนนรวมห้ามเกิน 40
@@ -1589,7 +1595,7 @@ ${reqList.length ? reqList.map((s) => `- { "label": "บอกเลขมาต
 ${schema}`;
       }
       const p = findPalaceById(state.selectedPalaceId);
-      const lines = p.stations.map((s) => `${s.index + 1}. จุด "${getSpotName(p.id, s)}" (ภาพจำ: ${s.cue}) -> มาตรา ${s.section}: ${s.shortRule}`).join('\n');
+      const lines = p.stations.map((s) => `${s.index + 1}. จุด "${getSpotName(p.id, s)}" (ภาพจำ: ${s.cue}) -> ${formatSectionLong(s.section)}: ${s.shortRule}`).join('\n');
       return `คุณคืออาจารย์นิติศาสตร์ ม.หาดใหญ่ กำลังตรวจการเดิน "วังความจำ 1 เส้นทางในบ้าน (Method of Loci)" แบบปากเปล่า (เกณฑ์เข้มระดับห้องสอบจริง)
 เส้นทาง: ${p.title}
 จุดทั้งหมดเรียงตามลำดับ (${p.stations.length} จุด):
@@ -1615,7 +1621,7 @@ ${elementLines}
 จุดหลอกที่ต้องระวัง: ${st.trapWarning || '-'}
 
 บังคับโครงสร้าง checklist (เรียงลำดับตรงเป๊ะ รวม ${1 + (st.keyElements || []).length} รายการ):
-- รายการที่ 1: { "label": "ระบุเลขมาตรา ${st.section}", "status": "ok|partial", "note": "หากไม่ขานเลขมาตราในโหมดท่องประมวลให้เป็น partial และแนะนำขานนำ ไม่ต้องหักโหด" }
+- รายการที่ 1: { "label": "ระบุ ${formatSectionLong(st.section)}", "status": "ok|partial", "note": "หากไม่ขานเลขมาตรา/ชื่อหลักในโหมดท่องประมวลให้เป็น partial และแนะนำขานนำ ไม่ต้องหักโหด" }
 - รายการที่ 2 ถึง ${1 + (st.keyElements || []).length}: ตรวจองค์ประกอบสำคัญข้อที่ 1 ถึง ${(st.keyElements || []).length} ตามลำดับข้างต้น 1 รายการต่อ 1 ข้อ
 
 เกณฑ์การตัดสินแต่ละองค์ประกอบ (When in doubt, grade down):
@@ -2497,11 +2503,11 @@ ${schema}`;
     const hasSectionNum = hasSectionRef(text, st.section);
     const checklist = [
       {
-        label: `ระบุเลขมาตรา ${st.section}`,
+        label: `ระบุ ${formatSectionLong(st.section)}`,
         status: hasSectionNum ? 'ok' : 'partial',
         note: hasSectionNum
-          ? `ตรวจพบมาตรา ${st.section}`
-          : `ไม่ได้ขานเลขมาตรา ${st.section} ออกเสียง (แนะนำขานนำก่อนท่องเพื่อให้ติดปากในห้องสอบ)`
+          ? `ตรวจพบ ${formatSectionLong(st.section)}`
+          : `ไม่ได้ขาน ${formatSectionLong(st.section)} ออกเสียง (แนะนำขานนำก่อนท่องเพื่อให้ติดปากในห้องสอบ)`
       }
     ];
 
@@ -2611,9 +2617,9 @@ ${schema}`;
       if (ok) secHits++;
       else secMiss++;
       checklist.push({
-        label: `ดึงมาตรา ${sec}`,
+        label: `ดึง ${formatSectionBadge(sec)}`,
         status: ok ? 'ok' : 'miss',
-        note: ok ? `พบมาตรา ${sec}` : `ยังไม่ได้เอ่ยถึงมาตรา ${sec}`
+        note: ok ? `พบ ${formatSectionLong(sec)}` : `ยังไม่ได้เอ่ยถึง ${formatSectionLong(sec)}`
       });
     }
 
@@ -2677,9 +2683,9 @@ ${schema}`;
       if (ok) secHits++;
       else secMiss++;
       checklist.push({
-        label: `อ้างอิงมาตรา ${sec}`,
+        label: `อ้างอิง ${formatSectionBadge(sec)}`,
         status: ok ? 'ok' : 'miss',
-        note: ok ? `พบมาตรา ${sec}` : `ยังไม่พบเลขมาตรา ${sec}`
+        note: ok ? `พบ ${formatSectionLong(sec)}` : `ยังไม่พบ ${formatSectionLong(sec)}`
       });
     }
 
@@ -2851,7 +2857,7 @@ ${schema}`;
       const spot = getSpotName(palace.id, s);
       checklist.push({
         stationIndex: s.index,
-        label: `${s.index + 1}. ${spot} → ม.${s.section}`,
+        label: `${s.index + 1}. ${spot} → ${formatSectionBadge(s.section)}`,
         status,
         note: status === 'ok'
           ? 'จำครบทั้งจุด เลขมาตรา และสาระสำคัญ!'
@@ -2908,9 +2914,9 @@ ${schema}`;
       if (ok) hits++;
       else secMiss++;
       checklist.push({
-        label: `บอกเลขมาตรา ${sec}`,
+        label: `บอก ${formatSectionBadge(sec)}`,
         status: ok ? 'ok' : 'miss',
-        note: ok ? `ตรวจพบ ม.${sec}` : `ยังไม่ได้พูดถึง ม.${sec}`
+        note: ok ? `ตรวจพบ ${formatSectionBadge(sec)}` : `ยังไม่ได้พูดถึง ${formatSectionBadge(sec)}`
       });
     }
 
@@ -4249,7 +4255,7 @@ ${schema}`;
       document.getElementById('rapidTriggerText').textContent = item.trigger;
       document.getElementById('rapidPeek').open = false;
       document.getElementById('rapidPeekContent').innerHTML =
-        `<strong>มาตรา:</strong> ${item.statutes.length ? item.statutes.map((s) => `ม.${s}`).join(', ') : 'ไม่มีมาตรา (ตัวละครหลอก)'}\n\n` +
+        `<strong>มาตรา/หลัก:</strong> ${item.statutes.length ? item.statutes.map((s) => escapeHtml(formatSectionBadge(s))).join(', ') : 'ไม่มีมาตรา (ตัวละครหลอก)'}\n\n` +
         `<strong>คำตอบ:</strong> ${escapeHtml(item.answer)}`;
     }
     mountVoiceDockForMode('palace');
@@ -4567,10 +4573,10 @@ ${base.prompt}
     if (!st) return '';
     const pe = st.plainExplain;
     if (!pe) {
-      return `มาตรา ${st.section || ''} ${st.shortTopic || ''} ${st.shortRule || ''} ${st.fullText || ''}`.trim();
+      return `${formatSectionLong(st.section)} ${st.shortTopic || ''} ${st.shortRule || ''} ${st.fullText || ''}`.trim();
     }
     const parts = [
-      `คำอธิบายแบบเข้าใจง่าย ${st.displayTitle || 'มาตรา ' + st.section}`,
+      `คำอธิบายแบบเข้าใจง่าย ${st.displayTitle || formatSectionLong(st.section)}`,
       `สรุปสั้นๆ: ${pe.tldr}`,
       pe.why ? `ทำไมกฎหมายจึงกำหนดแบบนี้: ${pe.why}` : '',
       Array.isArray(pe.steps) && pe.steps.length ? `แกะทีละขั้น: ${pe.steps.join(' ... ')}` : '',
@@ -4645,11 +4651,11 @@ ${base.prompt}
       st = statuteOrSection;
     } else if (statuteOrSection != null) {
       const secStr = String(statuteOrSection).trim();
-      st = getAllStatutes().find((s) => String(s.section) === secStr) || null;
+      st = getAllStatutes().find((s) => String(s.section) === secStr || String(s.sectionBadge || '') === secStr || String(s.id || '') === secStr) || null;
       if (!st) {
         st = {
           section: secStr,
-          displayTitle: `ป.พ.พ. มาตรา ${secStr}`,
+          displayTitle: formatSectionLong(secStr),
           shortTopic: fallbackStation?.shortRule || 'มาตราเสริม',
           fullText: fallbackStation?.shortRule || '',
           shortRule: fallbackStation?.shortRule || '',
@@ -4959,6 +4965,8 @@ ${base.prompt}
       pill.addEventListener('click', () => {
         state.subjectFilter = pill.dataset.subject;
         state.selectedRapidIndex = 0;
+        const rtf = document.getElementById('recallTagFilter');
+        if (rtf) rtf.value = 'all';
         syncTermAndSubjectPills();
         if (state.mode === 'palace') renderPalaceView();
         if (state.mode === 'recall') renderRecallView();
@@ -4997,7 +5005,7 @@ ${base.prompt}
     document.getElementById('btnTourTTS').addEventListener('click', () => {
       const p = findPalaceById(state.selectedPalaceId);
       const script = p.stations.map((s) =>
-        `จุดที่ ${s.index + 1} ${getSpotName(p.id, s)} ภาพจำคือ ${s.cue} ตรงกับมาตรา ${s.section} ${s.shortRule}`
+        `จุดที่ ${s.index + 1} ${getSpotName(p.id, s)} ภาพจำคือ ${s.cue} ตรงกับ ${formatSectionLong(s.section)} ${s.shortRule}`
       ).join(' ... ');
       speakText(script);
     });
