@@ -1999,6 +1999,27 @@ ${schema}`;
     const t = String(text || '');
     const exactRe = new RegExp(`(?:^|[^\\d])${escapeRegExp(s)}(?:[^\\d]|$)`);
     if (exactRe.test(t)) return true;
+
+    const findMatchingStatute = () => {
+      const pool = typeof getAllStatutes === 'function' ? getAllStatutes() : (BANK.statutes || []);
+      return pool.find((st) => String(st.section || '').trim() === s) || null;
+    };
+    const matchesKeywords = (st) => {
+      const kws = Array.isArray(st?.keywords)
+        ? st.keywords.map((k) => String(k || '').trim()).filter((k) => k.length >= 2)
+        : [];
+      if (!kws.length) return false;
+      const lower = t.toLowerCase();
+      const hits = kws.filter((k) => lower.includes(k.toLowerCase())).length;
+      return hits >= Math.min(2, kws.length);
+    };
+
+    // Handle doctrine/topic labels like "หัวข้อ 6" or "หลักเขตอำนาจรัฐ 5 หลัก" via statute keywords
+    // Return directly so bare digits ("6", "5") never cause false-positive matches.
+    if (/^(?:หัวข้อ|หลัก)/.test(s)) {
+      return matchesKeywords(findMatchingStatute());
+    }
+
     // Handle multi-section labels like "ม.4, 8 ละเมิด" or "ม.36, 67 ก.พ."
     const multiMatch = s.match(/(?:ม\.|มาตรา\s*)?(\d+)\s*,\s*(\d+)/);
     if (multiMatch) {
@@ -2018,7 +2039,7 @@ ${schema}`;
       const numRe = new RegExp(`(?:^|[^\\d])${escapeRegExp(numToken)}(?:[^\\d]|$)`);
       if (numRe.test(t)) return true;
     }
-    return false;
+    return matchesKeywords(findMatchingStatute());
   }
 
   function scaleAxesToTarget(axesInput, targetInput) {
