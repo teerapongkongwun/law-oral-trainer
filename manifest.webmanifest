@@ -1,0 +1,31 @@
+{
+  "name": "ฝึกพูดสอบกฎหมาย ม.หาดใหญ่",
+  "short_name": "ฝึกพูดกฎหมาย",
+  "description": "แอปฝึกท่องประมวล สแกนจุดหลอก และพูดตอบข้อสอบนิติศาสตร์ 3 ขั้นตอน (รองรับ 301-222, 301-223 และเพิ่มโจทย์ใหม่ได้)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1B365D",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
