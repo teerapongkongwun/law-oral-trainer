@@ -12,12 +12,43 @@
     return;
   }
 
-  // Tag existing midterm data and merge 6 final-exam modules seamlessly (v16)
+  // Unify all classic midterm content + 6 final-exam modules into one clean pool (v17)
+  // Deduplicates statutes by (subjectId::section) while preserving urgent_* filter tags!
   BANK.cheatsheets = BANK.cheatsheets || {};
-  (BANK.statutes || []).forEach((s) => { if (!s.term) s.term = 'midterm'; });
-  (BANK.cases || []).forEach((c) => { if (!c.term) c.term = 'midterm'; });
-  (BANK.palaces || []).forEach((p) => { if (!p.term) p.term = 'midterm'; });
-  (BANK.rapidTriggers || []).forEach((r) => { if (!r.term) r.term = 'midterm'; });
+  const classicStatutes = (BANK.statutes || []).map((s) => Object.assign({}, s, { term: 'final' }));
+  const classicCases = (BANK.cases || []).map((c) => Object.assign({}, c, {
+    term: 'final',
+    badge: c.badge && !String(c.badge).includes('ต่อยอดปลายภาค') ? `${c.badge} • ต่อยอดปลายภาค` : c.badge
+  }));
+  const classicPalaces = (BANK.palaces || []).map((p) => Object.assign({}, p, { term: 'final' }));
+  const classicRapids = (BANK.rapidTriggers || []).map((r) => Object.assign({}, r, { term: 'final' }));
+
+  const statuteMap = new Map();
+  const orderedStatutes = [];
+  const registerStatute = (st, preferOverride) => {
+    const key = `${st.subjectId}::${String(st.section || '').trim()}`;
+    const existing = statuteMap.get(key);
+    if (!existing) {
+      const cloned = Object.assign({}, st, { term: 'final', tags: [...new Set(st.tags || [])] });
+      statuteMap.set(key, cloned);
+      orderedStatutes.push(cloned);
+      return;
+    }
+    const mergedTags = [...new Set([...(existing.tags || []), ...(st.tags || [])])];
+    if (preferOverride) {
+      const idx = orderedStatutes.indexOf(existing);
+      const updated = Object.assign({}, existing, st, { term: 'final', tags: mergedTags });
+      statuteMap.set(key, updated);
+      if (idx >= 0) orderedStatutes[idx] = updated;
+    } else {
+      existing.tags = mergedTags;
+    }
+  };
+
+  // Seed with final-exam statutes first, then merge classic midterm statutes without duplicating sections
+  const finalCases = [];
+  const finalPalaces = [];
+  const finalRapids = [];
 
   if (Array.isArray(window.FINAL_LAW_MODULES)) {
     window.FINAL_LAW_MODULES.forEach((mod) => {
@@ -33,7 +64,7 @@
         BANK.cheatsheets[sid] = mod.cheatsheet;
       }
       (mod.statutes || []).forEach((s) => {
-        BANK.statutes.push(Object.assign({}, s, { term: 'final', subjectId: s.subjectId || sid }));
+        registerStatute(Object.assign({}, s, { term: 'final', subjectId: s.subjectId || sid }), true);
       });
       (mod.cases || []).forEach((c) => {
         const normMa = c.modelAnswer
@@ -63,7 +94,7 @@
           if (parts.length >= 2) return { spoken: parts[0], written: parts.slice(1).join(' → ') };
           return { spoken: 'ข้อควรระวัง', written: String(w || '') };
         });
-        BANK.cases.push(Object.assign({}, c, {
+        finalCases.push(Object.assign({}, c, {
           term: 'final',
           subjectId: c.subjectId || sid,
           modelAnswer: normMa,
@@ -73,13 +104,21 @@
       });
       (mod.palaces || []).forEach((p) => {
         const normStations = (p.stations || []).map((st) => Object.assign({ icon: '📍' }, st));
-        BANK.palaces.push(Object.assign({}, p, { term: 'final', subjectId: p.subjectId || sid, stations: normStations }));
+        finalPalaces.push(Object.assign({}, p, { term: 'final', subjectId: p.subjectId || sid, stations: normStations }));
       });
       (mod.rapidTriggers || []).forEach((r) => {
-        BANK.rapidTriggers.push(Object.assign({}, r, { term: 'final', subjectId: r.subjectId || sid }));
+        finalRapids.push(Object.assign({}, r, { term: 'final', subjectId: r.subjectId || sid }));
       });
     });
   }
+
+  // Merge classic midterm statutes (unique ones appended; overlapping ones only merge urgent_* tags)
+  classicStatutes.forEach((s) => registerStatute(s, false));
+
+  BANK.statutes = orderedStatutes;
+  BANK.cases = [...finalCases, ...classicCases];
+  BANK.palaces = [...finalPalaces, ...classicPalaces];
+  BANK.rapidTriggers = [...finalRapids, ...classicRapids];
 
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
 
@@ -110,7 +149,7 @@
   }
 
   const state = {
-    termFilter: Array.isArray(window.FINAL_LAW_MODULES) && window.FINAL_LAW_MODULES.length ? 'final' : 'midterm',
+    termFilter: 'all',
     cheatsheetSubject: '301-222',
     subjectFilter: 'all',
     mode: 'palace', // 'palace' | 'recall' | 'radar' | 'exam' | 'manage'
@@ -211,10 +250,8 @@
     return [...BANK.cases, ...state.customCases];
   }
 
-  function matchesTerm(item) {
-    if (state.termFilter === 'all') return true;
-    if (!item || !item.term) return true; // always show custom user-created items
-    return item.term === state.termFilter;
+  function matchesTerm() {
+    return true; // v17 unified pool: all classic midterm + 6 final subjects available together
   }
 
   function formatSectionBadge(section, customBadge) {
@@ -4133,20 +4170,10 @@ ${schema}`;
   }
 
   function syncTermAndSubjectPills() {
-    document.querySelectorAll('.term-pill').forEach((p) => {
-      p.classList.toggle('active', p.dataset.term === state.termFilter);
-    });
-    const availSubjects = new Set((BANK.cases || []).filter(matchesTerm).map((c) => c.subjectId));
     document.querySelectorAll('.subject-pill').forEach((p) => {
-      const sid = p.dataset.subject;
-      const show = sid === 'all' || availSubjects.has(sid);
-      p.classList.toggle('hidden', !show);
-      p.classList.toggle('active', sid === state.subjectFilter);
+      p.classList.remove('hidden');
+      p.classList.toggle('active', p.dataset.subject === state.subjectFilter);
     });
-    if (state.subjectFilter !== 'all' && !availSubjects.has(state.subjectFilter)) {
-      state.subjectFilter = 'all';
-      document.querySelectorAll('.subject-pill').forEach((p) => p.classList.toggle('active', p.dataset.subject === 'all'));
-    }
   }
 
   function syncSubjectPills() {
@@ -4897,20 +4924,6 @@ ${base.prompt}
         }
       };
       reader.readAsText(file);
-    });
-
-    // Term filter pills (final vs midterm vs all)
-    document.querySelectorAll('.term-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        state.termFilter = pill.dataset.term || 'final';
-        state.subjectFilter = 'all';
-        state.selectedRapidIndex = 0;
-        syncTermAndSubjectPills();
-        if (state.mode === 'palace') renderPalaceView();
-        if (state.mode === 'recall') renderRecallView();
-        if (state.mode === 'radar') renderRadarView();
-        if (state.mode === 'exam') renderExamView();
-      });
     });
 
     // Subject filter pills
