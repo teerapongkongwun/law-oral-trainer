@@ -16,10 +16,13 @@
   // Deduplicates statutes by (subjectId::section) while preserving urgent_* filter tags!
   BANK.cheatsheets = BANK.cheatsheets || {};
   const classicStatutes = (BANK.statutes || []).map((s) => Object.assign({}, s, { term: 'final' }));
-  const classicCases = (BANK.cases || []).map((c) => Object.assign({}, c, {
-    term: 'final',
-    badge: c.badge && !String(c.badge).includes('ต่อยอดปลายภาค') ? `${c.badge} • ต่อยอดปลายภาค` : c.badge
-  }));
+  const DUPLICATE_CLASSIC_CASE_IDS = new Set(['301-222-unreg-main', '301-223-family-main']);
+  const classicCases = (BANK.cases || [])
+    .filter((c) => !DUPLICATE_CLASSIC_CASE_IDS.has(c.id))
+    .map((c) => Object.assign({}, c, {
+      term: 'final',
+      badge: c.badge && !String(c.badge).includes('ต่อยอดปลายภาค') ? `${c.badge} • ต่อยอดปลายภาค` : c.badge
+    }));
   const classicPalaces = (BANK.palaces || []).map((p) => Object.assign({}, p, { term: 'final' }));
   const classicRapids = (BANK.rapidTriggers || []).map((r) => Object.assign({}, r, { term: 'final' }));
 
@@ -1987,8 +1990,29 @@ ${schema}`;
   function hasSectionRef(text, sec) {
     const s = String(sec || '').trim();
     if (!s) return false;
-    const re = new RegExp(`(?:^|[^\\d])${escapeRegExp(s)}(?:[^\\d]|$)`);
-    return re.test(String(text || ''));
+    const t = String(text || '');
+    const exactRe = new RegExp(`(?:^|[^\\d])${escapeRegExp(s)}(?:[^\\d]|$)`);
+    if (exactRe.test(t)) return true;
+    // Handle multi-section labels like "ม.4, 8 ละเมิด" or "ม.36, 67 ก.พ."
+    const multiMatch = s.match(/(?:ม\.|มาตรา\s*)?(\d+)\s*,\s*(\d+)/);
+    if (multiMatch) {
+      const n1 = new RegExp(`(?:^|[^\\d])${escapeRegExp(multiMatch[1])}(?:[^\\d]|$)`);
+      const n2 = new RegExp(`(?:^|[^\\d])${escapeRegExp(multiMatch[2])}(?:[^\\d]|$)`);
+      if (n1.test(t) || n2.test(t)) return true;
+    }
+    // Handle Thai slash sections like "1476/1" ("1476 ทับ 1") and labeled sections like "ม.44 วิ.ปกครอง", "40(1)", "41 ว.2–3", "ม.1304 ป.พ.พ."
+    const leadNum = s.match(/(?:ม\.|มาตรา\s*)?(\d+(?:\/\d+)?)/);
+    if (leadNum) {
+      const numToken = leadNum[1];
+      if (numToken.includes('/')) {
+        const [a, b] = numToken.split('/');
+        const slashRe = new RegExp(`(?:^|[^\\d])${escapeRegExp(a)}\\s*(?:\\/|ทับ)\\s*${escapeRegExp(b)}(?:[^\\d]|$)`);
+        if (slashRe.test(t)) return true;
+      }
+      const numRe = new RegExp(`(?:^|[^\\d])${escapeRegExp(numToken)}(?:[^\\d]|$)`);
+      if (numRe.test(t)) return true;
+    }
+    return false;
   }
 
   function scaleAxesToTarget(axesInput, targetInput) {
@@ -3959,10 +3983,14 @@ ${schema}`;
         ? `✅ ครบทุกมาตราแล้ว! ${doneCount}/${sorted.length}`
         : `ติ๊กแล้ว ${doneCount} / ${sorted.length}`;
     }
+    const optList = (cs.optionalStatutes || []).filter((x) => !sorted.includes(x));
+    const optHtml = optList.length
+      ? `<div class="scratch-optional-note">📎 มาตราโยงเสริม (จำแค่หลัก 3 คำ ไม่ต้องท่องเต็ม): ${optList.map((sec) => escapeHtml(formatSectionBadge(sec))).join(', ')}</div>`
+      : '';
     row.innerHTML = sorted.map((sec) => {
       const done = !!checkedMap[sec];
       return `<button type="button" class="scratch-chip ${done ? 'checked' : ''}" data-scratch-sec="${escapeHtml(sec)}">${done ? '✓ ' : ''}${escapeHtml(formatSectionBadge(sec))}</button>`;
-    }).join('');
+    }).join('') + optHtml;
     row.querySelectorAll('.scratch-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sec = btn.dataset.scratchSec;
