@@ -1,10 +1,16 @@
-const CACHE_NAME = 'law-oral-trainer-v15';
+const CACHE_NAME = 'law-oral-trainer-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './data/midterm-bank.js',
+  './data/finals-222.js',
+  './data/finals-223.js',
+  './data/finals-405.js',
+  './data/finals-408.js',
+  './data/finals-468.js',
+  './data/finals-473.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

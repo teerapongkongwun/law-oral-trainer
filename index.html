@@ -32,7 +32,7 @@
           <span id="modeBadgeText">ออฟไลน์เร็ว</span>
         </button>
         <button type="button" id="btnOpenCutoff" class="pill-btn cutoff-btn">
-          📋 จุดตัด 301-222
+          📋 ใบสรุป 6 วิชา
         </button>
         <button type="button" id="btnInstallApp" class="pill-btn install-btn hidden">
           📲 ติดตั้งแอพ
@@ -43,12 +43,24 @@
       </div>
     </header>
 
-    <!-- Subject Filter + Mode Nav -->
+    <!-- Term + Subject Filter + Mode Nav -->
     <div class="controls-strip">
-      <div class="subject-pills" id="subjectPills" role="group" aria-label="เลือกวิชา">
-        <button type="button" class="subject-pill active" data-subject="all">ทั้งหมด</button>
-        <button type="button" class="subject-pill" data-subject="301-222">301-222 ธุรกิจ</button>
-        <button type="button" class="subject-pill" data-subject="301-223">301-223 ครอบครัว</button>
+      <div class="filter-rows">
+        <div class="term-pills" id="termPills" role="group" aria-label="เลือกชุดข้อสอบ">
+          <button type="button" class="term-pill active" data-term="final">📘 ปลายภาค (6 วิชา)</button>
+          <button type="button" class="term-pill" data-term="midterm">📙 กลางภาคเดิม (2 วิชา)</button>
+          <button type="button" class="term-pill" data-term="all">📚 ทั้งหมด</button>
+        </div>
+
+        <div class="subject-pills" id="subjectPills" role="group" aria-label="เลือกวิชา">
+          <button type="button" class="subject-pill active" data-subject="all">ทั้งหมด</button>
+          <button type="button" class="subject-pill" data-subject="301-222">301-222 ธุรกิจ</button>
+          <button type="button" class="subject-pill" data-subject="301-223">301-223 ครอบครัว</button>
+          <button type="button" class="subject-pill" data-subject="301-405">301-405 ปกครอง</button>
+          <button type="button" class="subject-pill" data-subject="301-408">301-408 ภาษี</button>
+          <button type="button" class="subject-pill" data-subject="301-468">301-468 ระหว่างประเทศ</button>
+          <button type="button" class="subject-pill" data-subject="301-473">301-473 นิติปรัชญา</button>
+        </div>
       </div>
 
       <nav class="mode-tabs" role="tablist" aria-label="โหมดฝึก">
@@ -161,11 +173,11 @@
               </div>
               <div class="mini-filters">
                 <select id="recallTagFilter" class="select-input" aria-label="กรองชุดมาตรา">
-                  <option value="urgent">ทุกมาตราจาก 3 แนวตอบล่าสุด (18 ม.)</option>
-                  <option value="urgent_unreg">301-222 ไม่จดทะเบียน (6 ม.)</option>
-                  <option value="urgent_reg">301-222 นิติบุคคล (8 ม.)</option>
-                  <option value="urgent_family">301-223 การหมั้น (7 ม.)</option>
-                  <option value="weak">เฉพาะมาตราที่ยังพลาดบ่อย</option>
+                  <option value="all" selected>ทุกมาตรา/หลักในชุดที่เลือก</option>
+                  <option value="weak">เฉพาะมาตรา/หลักที่ยังพลาดบ่อย</option>
+                  <option value="urgent_unreg">กลางภาค 301-222 ไม่จดทะเบียน</option>
+                  <option value="urgent_reg">กลางภาค 301-222 นิติบุคคล</option>
+                  <option value="urgent_family">กลางภาค 301-223 การหมั้น</option>
                 </select>
               </div>
             </div>
@@ -506,7 +518,7 @@
   <div id="cutoffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cutoffModalTitle">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2 id="cutoffModalTitle">📋 คู่มือจุดตัดสอบกลางภาค 301-222 (ไม่จดทะเบียน vs นิติบุคคล)</h2>
+        <h2 id="cutoffModalTitle">📋 ใบสรุปท่องจำ 6 วิชา (2 หน้าจบ + จุดตัด 301-222)</h2>
         <button type="button" class="icon-btn btn-close-modal" data-close="cutoffModal">✕</button>
       </div>
       <div class="modal-body" id="cutoffModalBody"></div>
@@ -611,6 +623,15 @@
           <div id="ttsTestStatus" class="status-box hidden"></div>
         </div>
 
+        <details class="howto-box" style="margin-bottom:12px;">
+          <summary style="cursor:pointer;font-weight:700;">📱 วิธีติดตั้งและใช้งานบนแท็บเล็ต Android &amp; iPhone (iOS)</summary>
+          <ol style="margin:8px 0 0;padding-left:18px;font-size:0.86rem;line-height:1.55;">
+            <li><strong>แท็บเล็ต Android:</strong> เปิดลิงก์ <code>https://teerapongkongwun.github.io/law-oral-trainer/</code> ด้วย <strong>Chrome</strong> → กดจุด 3 จุด (<strong>⋮</strong>) → <strong>ติดตั้งแอพ</strong></li>
+            <li><strong>iPhone (iOS):</strong> เปิดลิงก์เดียวกันด้วย <strong>Safari</strong> เท่านั้น → กดปุ่ม <strong>แชร์ (↑)</strong> → <strong>เพิ่มไปยังหน้าจอโฮม</strong> (Add to Home Screen)</li>
+            <li><strong>เรื่องไมโครโฟนบน iPhone:</strong> แนะนำวาง <strong>Gemini API Key</strong> ฟรีด้านบนเพื่ออัดเสียงตรงให้ AI ตรวจได้เลย หรือถ้าใช้โหมดออฟไลน์ ให้แตะช่องพิมพ์ข้อความแล้วกดปุ่ม <strong>🎤 บนคีย์บอร์ด iPhone</strong> พูดแทนพิมพ์ได้ครับ</li>
+          </ol>
+        </details>
+
         <hr class="divider">
 
         <div class="form-group">
@@ -645,6 +666,12 @@
   </div>
 
   <script src="./data/midterm-bank.js"></script>
+  <script src="./data/finals-222.js"></script>
+  <script src="./data/finals-223.js"></script>
+  <script src="./data/finals-405.js"></script>
+  <script src="./data/finals-408.js"></script>
+  <script src="./data/finals-468.js"></script>
+  <script src="./data/finals-473.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

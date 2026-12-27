@@ -12,6 +12,77 @@
     return;
   }
 
+  // Tag existing midterm data and merge 6 final-exam modules seamlessly (v16)
+  BANK.cheatsheets = BANK.cheatsheets || {};
+  (BANK.statutes || []).forEach((s) => { if (!s.term) s.term = 'midterm'; });
+  (BANK.cases || []).forEach((c) => { if (!c.term) c.term = 'midterm'; });
+  (BANK.palaces || []).forEach((p) => { if (!p.term) p.term = 'midterm'; });
+  (BANK.rapidTriggers || []).forEach((r) => { if (!r.term) r.term = 'midterm'; });
+
+  if (Array.isArray(window.FINAL_LAW_MODULES)) {
+    window.FINAL_LAW_MODULES.forEach((mod) => {
+      if (!mod || !mod.subject || !mod.subject.id) return;
+      const sid = mod.subject.id;
+      const existingIdx = (BANK.subjects || []).findIndex((sub) => sub.id === sid);
+      if (existingIdx >= 0) {
+        BANK.subjects[existingIdx] = Object.assign({}, BANK.subjects[existingIdx], mod.subject);
+      } else {
+        BANK.subjects.push(mod.subject);
+      }
+      if (mod.cheatsheet) {
+        BANK.cheatsheets[sid] = mod.cheatsheet;
+      }
+      (mod.statutes || []).forEach((s) => {
+        BANK.statutes.push(Object.assign({}, s, { term: 'final', subjectId: s.subjectId || sid }));
+      });
+      (mod.cases || []).forEach((c) => {
+        const normMa = c.modelAnswer
+          ? {
+            law: c.modelAnswer.law || c.modelAnswer.step1_law || '',
+            analysis: c.modelAnswer.analysis || c.modelAnswer.step2_analysis || '',
+            conclusion: c.modelAnswer.conclusion || c.modelAnswer.step3_conclusion || ''
+          }
+          : { law: '', analysis: '', conclusion: '' };
+        const normFacts = (c.factsAndTraps || []).map((f, idx) => {
+          if (f.label) return f;
+          const kwSrc = [f.legalIssue, f.trap, ...(f.statutes || [])].filter(Boolean).join(' ');
+          const autoKws = [...new Set([
+            ...(f.statutes || []).map((st) => String(st)),
+            ...(kwSrc.match(/[\u0E00-\u0E7F]{4,14}/g) || []).slice(0, 6)
+          ])];
+          return {
+            id: f.id || `${c.id}-ft-${idx}`,
+            label: f.fact || f.legalIssue || `ประเด็น ${idx + 1}`,
+            trapExplanation: f.trap || f.legalIssue || '',
+            keywords: Array.isArray(f.keywords) && f.keywords.length ? f.keywords : autoKws
+          };
+        });
+        const normWatch = (c.languageWatchlist || []).map((w) => {
+          if (w && typeof w === 'object') return w;
+          const parts = String(w || '').split(/\s*(?:→|->)\s*/);
+          if (parts.length >= 2) return { spoken: parts[0], written: parts.slice(1).join(' → ') };
+          return { spoken: 'ข้อควรระวัง', written: String(w || '') };
+        });
+        BANK.cases.push(Object.assign({}, c, {
+          term: 'final',
+          subjectId: c.subjectId || sid,
+          modelAnswer: normMa,
+          factsAndTraps: normFacts,
+          languageWatchlist: normWatch
+        }));
+      });
+      (mod.palaces || []).forEach((p) => {
+        const normStations = (p.stations || []).map((st) => Object.assign({ icon: '📍' }, st));
+        BANK.palaces.push(Object.assign({}, p, { term: 'final', subjectId: p.subjectId || sid, stations: normStations }));
+      });
+      (mod.rapidTriggers || []).forEach((r) => {
+        BANK.rapidTriggers.push(Object.assign({}, r, { term: 'final', subjectId: r.subjectId || sid }));
+      });
+    });
+  }
+
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+
   const STORAGE_KEYS = {
     apiKey: 'lawTrainer_apiKey',
     model: 'lawTrainer_model',
@@ -39,12 +110,14 @@
   }
 
   const state = {
+    termFilter: Array.isArray(window.FINAL_LAW_MODULES) && window.FINAL_LAW_MODULES.length ? 'final' : 'midterm',
+    cheatsheetSubject: '301-222',
     subjectFilter: 'all',
     mode: 'palace', // 'palace' | 'recall' | 'radar' | 'exam' | 'manage'
     palaceSubMode: 'walk', // 'walk' | 'rapid'
     palaceBlindMode: false,
     palaceShowCue: true,
-    selectedPalaceId: 'palace-223-family',
+    selectedPalaceId: '',
     selectedRapidIndex: 0,
     customSpots: loadJSON(STORAGE_KEYS.customSpots, {}),
     palaceStationStatus: {},
@@ -138,23 +211,37 @@
     return [...BANK.cases, ...state.customCases];
   }
 
+  function matchesTerm(item) {
+    if (state.termFilter === 'all') return true;
+    if (!item || !item.term) return true; // always show custom user-created items
+    return item.term === state.termFilter;
+  }
+
+  function formatSectionBadge(section, customBadge) {
+    if (customBadge) return String(customBadge);
+    const s = String(section || '').trim();
+    if (!s) return '';
+    return /^\d/.test(s) ? `ม.${s}` : s;
+  }
+
   function getFilteredCases() {
-    const all = getAllCases();
+    const all = getAllCases().filter(matchesTerm);
     if (state.subjectFilter === 'all') return all;
     return all.filter((c) => c.subjectId === state.subjectFilter);
   }
 
   function getFilteredStatutes() {
-    const all = getAllStatutes();
-    const tagFilter = document.getElementById('recallTagFilter').value;
+    const all = getAllStatutes().filter(matchesTerm);
+    const tagSel = document.getElementById('recallTagFilter');
+    const tagFilter = tagSel ? tagSel.value : 'all';
     let list = all;
     if (state.subjectFilter !== 'all') {
       list = list.filter((s) => s.subjectId === state.subjectFilter);
     }
     if (tagFilter === 'urgent') {
-      list = list.filter((s) => s.tags.some((t) => t.startsWith('urgent_')));
+      list = list.filter((s) => (s.tags || []).some((t) => t.startsWith('urgent_')));
     } else if (['urgent_unreg', 'urgent_reg', 'urgent_family'].includes(tagFilter)) {
-      list = list.filter((s) => s.tags.includes(tagFilter));
+      list = list.filter((s) => (s.tags || []).includes(tagFilter));
     } else if (tagFilter === 'weak') {
       const weak = list.filter((s) => {
         const m = state.mastery[s.id];
@@ -766,6 +853,15 @@
         runOfflineEvaluation(mode, cleaned);
       }
     });
+
+    if (IS_IOS && (!state.apiKey || state.gradingMode === 'offline')) {
+      const manualBox = dock.querySelector('.manual-fallback');
+      if (manualBox) manualBox.open = true;
+      const hint = document.createElement('div');
+      hint.className = 'ios-mic-hint';
+      hint.textContent = '💡 บน iPhone: ใส่ Gemini API Key ฟรีใน ⚙️ ตั้งค่า เพื่ออัดเสียงตรงให้ AI ตรวจ หรือแตะช่องข้อความด้านล่างแล้วกดไมค์ 🎤 บนคีย์บอร์ด iPhone พูดแทนพิมพ์ได้เลยครับ';
+      dock.appendChild(hint);
+    }
   }
 
   function getSupportedAudioMime() {
@@ -891,7 +987,9 @@
       setDockRecordingUI(
         dock,
         'recording',
-        'กำลังอัดเสียง (🎙️ AI เสียงตรง 16kbps) — หยุดคิดได้ไม่ตัดคำ'
+        IS_IOS
+          ? 'กำลังอัดเสียงบน iPhone (🎙️ AI ฟังเสียงตรง) — พูดจบกดหยุดเพื่อตรวจทันที'
+          : 'กำลังอัดเสียง (🎙️ AI เสียงตรง 16kbps) — หยุดคิดได้ไม่ตัดคำ'
       );
     } catch (err) {
       console.error(err);
@@ -2638,7 +2736,7 @@ ${schema}`;
 
   // ==================== PALACE & RAPID EVALUATORS ====================
   function getFilteredPalaces() {
-    const all = BANK.palaces || [];
+    const all = (BANK.palaces || []).filter(matchesTerm);
     if (state.subjectFilter === 'all') return all;
     return all.filter((p) => p.subjectId === state.subjectFilter);
   }
@@ -2653,7 +2751,7 @@ ${schema}`;
   }
 
   function getFilteredRapids() {
-    const all = BANK.rapidTriggers || [];
+    const all = (BANK.rapidTriggers || []).filter(matchesTerm);
     if (state.subjectFilter === 'all') return all;
     return all.filter((r) => r.subjectId === state.subjectFilter);
   }
@@ -2933,7 +3031,7 @@ ${schema}`;
           <div class="warn-box">
             <strong>⚠️ ภาษาพูด vs ภาษากฎหมาย / จุดที่ต้องระวังในห้องสอบ</strong>
             <ul>
-              ${result.languageWarnings.map((w) => `<li><strong>${escapeHtml(w.spoken)}</strong> → ${escapeHtml(w.written)}</li>`).join('')}
+              ${result.languageWarnings.map((w) => (w && typeof w === 'object' ? `<li><strong>${escapeHtml(w.spoken || 'ข้อควรระวัง')}</strong> → ${escapeHtml(w.written || '')}</li>` : `<li>${escapeHtml(w)}</li>`)).join('')}
             </ul>
           </div>
         </div>`
@@ -3128,7 +3226,7 @@ ${schema}`;
 
     const st = findStatuteById(state.selectedStatuteId);
     document.getElementById('recallTitle').textContent = st.displayTitle;
-    document.getElementById('recallSectionBadge').textContent = `มาตรา ${st.section}`;
+    document.getElementById('recallSectionBadge').textContent = formatSectionBadge(st.section, st.sectionBadge);
     document.getElementById('recallTopic').textContent = st.shortTopic;
     document.getElementById('recallQuestion').textContent = st.promptQuestion;
     document.getElementById('recallPeek').open = false;
@@ -3804,7 +3902,12 @@ ${schema}`;
         list = sub.requiredStatutes;
       }
     }
-    return [...new Set(list)].sort((a, b) => Number(a) - Number(b));
+    return [...new Set(list)].sort((a, b) => {
+      const na = parseFloat(String(a).match(/\d+/)?.[0] || '');
+      const nb = parseFloat(String(b).match(/\d+/)?.[0] || '');
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+      return String(a).localeCompare(String(b), 'th');
+    });
   }
 
   function renderExamScratchChecklist(cs) {
@@ -3821,7 +3924,7 @@ ${schema}`;
     }
     row.innerHTML = sorted.map((sec) => {
       const done = !!checkedMap[sec];
-      return `<button type="button" class="scratch-chip ${done ? 'checked' : ''}" data-scratch-sec="${escapeHtml(sec)}">${done ? '✓ ' : ''}ม.${escapeHtml(sec)}</button>`;
+      return `<button type="button" class="scratch-chip ${done ? 'checked' : ''}" data-scratch-sec="${escapeHtml(sec)}">${done ? '✓ ' : ''}${escapeHtml(formatSectionBadge(sec))}</button>`;
     }).join('');
     row.querySelectorAll('.scratch-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -3918,55 +4021,136 @@ ${schema}`;
     if (chip) chip.textContent = `ฝึกแล้ว ${state.history.length} ครั้ง • โจทย์เพิ่มเอง ${state.customCases.length} ข้อ`;
   }
 
+  function buildCheatsheetReadText(cs, sid) {
+    const parts = [cs.title || '', cs.subtitle || ''];
+    (cs.sections || []).forEach((sec) => {
+      parts.push(sec.heading || '');
+      (sec.bullets || []).forEach((b) => parts.push(b));
+    });
+    if (cs.quickTable && Array.isArray(cs.quickTable.rows)) {
+      cs.quickTable.rows.forEach((row) => parts.push(row.join(' — ')));
+    }
+    (cs.examTips || []).forEach((t) => parts.push(t));
+    if (sid === '301-222' && BANK.cutoffGuide301222) {
+      parts.push(BANK.cutoffGuide301222.warning || '');
+    }
+    return parts.filter(Boolean).join(' ... ');
+  }
+
   function renderCutoffModal() {
-    const g = BANK.cutoffGuide301222;
-    document.getElementById('cutoffModalBody').innerHTML = `
-      <div class="warn-box" style="margin-bottom:14px;"><strong>${escapeHtml(g.warning)}</strong></div>
-      <div class="cutoff-grid-2">
-        <div class="cutoff-box unreg">
-          <h4>${escapeHtml(g.firstLineCheck[0].type)}</h4>
-          <p><strong>คำสังเกต:</strong> ${escapeHtml(g.firstLineCheck[0].clue)}</p>
-          <p><strong>สถานะ:</strong> ${escapeHtml(g.firstLineCheck[0].status)}</p>
-          <p><strong>${escapeHtml(g.firstLineCheck[0].urgentSections)}</strong></p>
+    const body = document.getElementById('cutoffModalBody');
+    if (!body) return;
+    const subjects = BANK.subjects || [];
+    if (state.subjectFilter !== 'all' && BANK.cheatsheets[state.subjectFilter]) {
+      state.cheatsheetSubject = state.subjectFilter;
+    } else if (!BANK.cheatsheets[state.cheatsheetSubject]) {
+      state.cheatsheetSubject = subjects.find((s) => BANK.cheatsheets[s.id])?.id || '301-222';
+    }
+    const sid = state.cheatsheetSubject;
+    const cs = BANK.cheatsheets[sid];
+
+    const tabsHtml = `<div class="cheatsheet-tabs">${subjects.map((sub) => {
+      const active = sub.id === sid ? 'active' : '';
+      return `<button type="button" class="cheatsheet-tab ${active}" data-cs-sub="${escapeHtml(sub.id)}">${escapeHtml(sub.shortName || sub.id)}</button>`;
+    }).join('')}</div>`;
+
+    let sheetHtml = '';
+    if (cs) {
+      const sectionsHtml = (cs.sections || []).map((sec) => `
+        <div class="cheatsheet-card">
+          <h4>${escapeHtml(sec.heading || '')}</h4>
+          <ul>${(sec.bullets || []).map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
         </div>
-        <div class="cutoff-box reg">
-          <h4>${escapeHtml(g.firstLineCheck[1].type)}</h4>
-          <p><strong>คำสังเกต:</strong> ${escapeHtml(g.firstLineCheck[1].clue)}</p>
-          <p><strong>สถานะ:</strong> ${escapeHtml(g.firstLineCheck[1].status)}</p>
-          <p><strong>${escapeHtml(g.firstLineCheck[1].urgentSections)}</strong></p>
+      `).join('');
+      const tableHtml = cs.quickTable && Array.isArray(cs.quickTable.headers) && Array.isArray(cs.quickTable.rows) && cs.quickTable.rows.length
+        ? `<div class="table-scroll"><table class="cutoff-table"><thead><tr>${cs.quickTable.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${cs.quickTable.rows.map((r) => `<tr>${r.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+        : '';
+      const tipsHtml = Array.isArray(cs.examTips) && cs.examTips.length
+        ? `<div class="formula-box" style="margin-bottom:14px;"><strong>💡 ทริคห้องสอบ:</strong><ul>${cs.examTips.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>`
+        : '';
+      sheetHtml = `
+        <div class="cheatsheet-toolbar">
+          <div>
+            <strong>${escapeHtml(cs.title || '')}</strong>
+            <div style="font-size:0.84rem;color:#475569;">${escapeHtml(cs.subtitle || '')}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="soft-btn compact-btn" id="btnCheatsheetTTS">🔊 ฟังใบสรุปวิชานี้</button>
+            <button type="button" class="soft-btn compact-btn" id="btnCheatsheetTTSStop">⏹ หยุดอ่าน</button>
+          </div>
         </div>
-      </div>
-      <div class="table-scroll">
-        <table class="cutoff-table">
-          <thead>
-            <tr>
-              <th>ข้อย่อย (จุดตัด)</th>
-              <th>ไม่จดทะเบียน</th>
-              <th>นิติบุคคล (จดทะเบียน)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${g.rows.map((r) => `
-              <tr>
-                <td><strong>${escapeHtml(r.sub)}</strong></td>
-                <td>${escapeHtml(r.unreg)}</td>
-                <td>${escapeHtml(r.reg)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-      <div class="formula-box">
-        <strong>สูตรท่องจำ 4 บรรทัดก่อนเข้าห้องสอบ:</strong>
-        <ul>${g.memoryFormula.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
-      </div>
-    `;
+        ${sectionsHtml}
+        ${tableHtml}
+        ${tipsHtml}
+      `;
+    }
+
+    let cutoffHtml = '';
+    if (sid === '301-222' && BANK.cutoffGuide301222) {
+      const g = BANK.cutoffGuide301222;
+      cutoffHtml = `
+        <hr class="divider">
+        <h3 style="margin:0 0 8px;color:#1B365D;">⚡ ตารางจุดตัดคู่เทียบ (ห้างไม่จดทะเบียน vs นิติบุคคล)</h3>
+        <div class="warn-box" style="margin-bottom:14px;"><strong>${escapeHtml(g.warning)}</strong></div>
+        <div class="cutoff-grid-2">
+          <div class="cutoff-box unreg">
+            <h4>${escapeHtml(g.firstLineCheck[0].type)}</h4>
+            <p><strong>คำสังเกต:</strong> ${escapeHtml(g.firstLineCheck[0].clue)}</p>
+            <p><strong>สถานะ:</strong> ${escapeHtml(g.firstLineCheck[0].status)}</p>
+            <p><strong>${escapeHtml(g.firstLineCheck[0].urgentSections)}</strong></p>
+          </div>
+          <div class="cutoff-box reg">
+            <h4>${escapeHtml(g.firstLineCheck[1].type)}</h4>
+            <p><strong>คำสังเกต:</strong> ${escapeHtml(g.firstLineCheck[1].clue)}</p>
+            <p><strong>สถานะ:</strong> ${escapeHtml(g.firstLineCheck[1].status)}</p>
+            <p><strong>${escapeHtml(g.firstLineCheck[1].urgentSections)}</strong></p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="cutoff-table">
+            <thead><tr><th>ข้อย่อย (จุดตัด)</th><th>ไม่จดทะเบียน</th><th>นิติบุคคล (จดทะเบียน)</th></tr></thead>
+            <tbody>${g.rows.map((r) => `<tr><td><strong>${escapeHtml(r.sub)}</strong></td><td>${escapeHtml(r.unreg)}</td><td>${escapeHtml(r.reg)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <div class="formula-box"><strong>สูตรท่องจำ 4 บรรทัดก่อนเข้าห้องสอบ:</strong><ul>${g.memoryFormula.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul></div>
+      `;
+    }
+
+    body.innerHTML = tabsHtml + sheetHtml + cutoffHtml;
+    body.querySelectorAll('.cheatsheet-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.cheatsheetSubject = tab.dataset.csSub;
+        const prevFilter = state.subjectFilter;
+        state.subjectFilter = 'all';
+        renderCutoffModal();
+        state.subjectFilter = prevFilter;
+      });
+    });
+    if (cs) {
+      body.querySelector('#btnCheatsheetTTS')?.addEventListener('click', () => speakText(buildCheatsheetReadText(cs, sid)));
+      body.querySelector('#btnCheatsheetTTSStop')?.addEventListener('click', stopSpeaking);
+    }
+  }
+
+  function syncTermAndSubjectPills() {
+    document.querySelectorAll('.term-pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.term === state.termFilter);
+    });
+    const availSubjects = new Set((BANK.cases || []).filter(matchesTerm).map((c) => c.subjectId));
+    document.querySelectorAll('.subject-pill').forEach((p) => {
+      const sid = p.dataset.subject;
+      const show = sid === 'all' || availSubjects.has(sid);
+      p.classList.toggle('hidden', !show);
+      p.classList.toggle('active', sid === state.subjectFilter);
+    });
+    if (state.subjectFilter !== 'all' && !availSubjects.has(state.subjectFilter)) {
+      state.subjectFilter = 'all';
+      document.querySelectorAll('.subject-pill').forEach((p) => p.classList.toggle('active', p.dataset.subject === 'all'));
+    }
   }
 
   function syncSubjectPills() {
-    document.querySelectorAll('.subject-pill').forEach((p) => {
-      p.classList.toggle('active', p.dataset.subject === state.subjectFilter);
-    });
+    syncTermAndSubjectPills();
   }
 
   function renderPalaceView() {
@@ -4023,7 +4207,7 @@ ${schema}`;
       const st = state.palaceStationStatus[s.index] || '';
       const cls = st === 'ok' ? 'station-ok' : st === 'partial' ? 'station-partial' : st === 'miss' ? 'station-miss' : '';
       const spot = getSpotName(palace.id, s);
-      const secText = state.palaceBlindMode ? 'ม. ???' : `ม.${s.section}`;
+      const secText = state.palaceBlindMode ? '???' : formatSectionBadge(s.section);
       const secCls = state.palaceBlindMode ? 'station-sec-pill blind' : 'station-sec-pill';
       const statusIcon = st === 'ok' ? ' ✅' : st === 'partial' ? ' 🟡' : st === 'miss' ? ' ❌' : '';
       const cueHtml = state.palaceShowCue
@@ -4715,11 +4899,26 @@ ${base.prompt}
       reader.readAsText(file);
     });
 
+    // Term filter pills (final vs midterm vs all)
+    document.querySelectorAll('.term-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        state.termFilter = pill.dataset.term || 'final';
+        state.subjectFilter = 'all';
+        state.selectedRapidIndex = 0;
+        syncTermAndSubjectPills();
+        if (state.mode === 'palace') renderPalaceView();
+        if (state.mode === 'recall') renderRecallView();
+        if (state.mode === 'radar') renderRadarView();
+        if (state.mode === 'exam') renderExamView();
+      });
+    });
+
     // Subject filter pills
     document.querySelectorAll('.subject-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         state.subjectFilter = pill.dataset.subject;
-        syncSubjectPills();
+        state.selectedRapidIndex = 0;
+        syncTermAndSubjectPills();
         if (state.mode === 'palace') renderPalaceView();
         if (state.mode === 'recall') renderRecallView();
         if (state.mode === 'radar') renderRadarView();
@@ -4941,6 +5140,7 @@ ${base.prompt}
     }
 
     // Initial render
+    syncTermAndSubjectPills();
     updateModeBadge();
     renderPalaceView();
     updateStatsChip();

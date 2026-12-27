@@ -138,6 +138,37 @@ html, body {
   gap: 10px;
 }
 
+.filter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.term-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.term-pill {
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid #CBD5E1;
+  background: #F1F5F9;
+  color: #334155;
+  cursor: pointer;
+}
+
+.term-pill.active {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
 .subject-pills {
   display: flex;
   flex-wrap: wrap;
@@ -146,15 +177,16 @@ html, body {
 
 .subject-pill {
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  padding: 8px 15px;
-  min-height: 40px;
+  padding: 7px 13px;
+  min-height: 38px;
   border-radius: 999px;
   border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .subject-pill.active {
@@ -1564,10 +1596,20 @@ html, body {
 }
 
 @media (max-width: 680px) {
+  .app-shell { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
   .topbar { padding: 10px 12px; }
   .brand-title { font-size: 1rem; }
   .brand-sub { font-size: 0.72rem; }
   .controls-strip { padding: 10px 12px 4px; }
+  .subject-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .select-input, .text-input, textarea, input[type="text"], input[type="password"] {
+    font-size: 16px; /* Prevent iPhone Safari auto-zoom on focus */
+  }
   .main-content { padding: 10px 12px 0; }
   .mode-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1579,6 +1621,73 @@ html, body {
   .axes-grid { grid-template-columns: 1fr; }
   .form-row-2, .btn-row-2 { grid-template-columns: 1fr; }
   .rec-btn { flex: 1 1 100%; min-height: 58px; }
+}
+
+/* 6-Subject Cheatsheet Modal (v16) */
+.cheatsheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cheatsheet-tab {
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  cursor: pointer;
+}
+.cheatsheet-tab.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #FFFFFF;
+}
+.cheatsheet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+}
+.cheatsheet-card {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #FFFFFF;
+}
+.cheatsheet-card h4 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: 0.96rem;
+}
+.cheatsheet-card ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.ios-mic-hint {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  border: 1px solid #93C5FD;
+  color: #1E3A8A;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 /* Floating TTS Playback Status Toast (v14) */
